@@ -1,13 +1,11 @@
 import { Settings } from "lucide-react";
 import { LuLayoutDashboard } from "react-icons/lu";
-import { TfiLoop } from "react-icons/tfi";
 import { GiReceiveMoney } from "react-icons/gi";
-import { MdOutlineSavings } from "react-icons/md";
 import { FaChartPie, FaPiggyBank } from "react-icons/fa6";
 
 export const sidebarData = [
   {
-    name: "Dashbaord",
+    name: "Dashboard",
     link: "/dashboard",
     Icon: LuLayoutDashboard,
     isLocked: false,
@@ -29,18 +27,6 @@ export const sidebarData = [
     link: "/budget",
     Icon: FaPiggyBank,
     isLocked: false,
-  },
-  {
-    name: "Savings",
-    link: "/savings",
-    Icon: MdOutlineSavings,
-    isLocked: true,
-  },
-  {
-    name: "Subscriptions",
-    link: "/subscriptions",
-    Icon: TfiLoop,
-    isLocked: true,
   },
 ];
 

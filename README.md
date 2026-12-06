@@ -1,10 +1,8 @@
-# Expensio Web Client
+# Qavynx Web Client
 
-The React client for Expensio: a personal-finance app for logging transactions, understanding spending, planning a monthly budget, and funding savings goals.
+The React client for Qavynx: a personal-finance app for logging transactions, understanding spending, planning a monthly budget, and funding savings goals.
 
 The UI is built around one idea: **the server owns financial truth, the client makes it understandable.** Balance, analytics, budget spend, and goal progress are computed by the API and rendered here — not recalculated in the browser.
-
-> **Status:** functional MVP. Auth, dashboard, transactions, analytics, budget, and goals are wired to the API. Some routes are placeholders and are labelled as such below. There are no automated frontend tests yet; the open gaps are listed under [Known limitations](#known-limitations).
 
 ## Stack
 
@@ -17,11 +15,12 @@ The UI is built around one idea: **the server owns financial truth, the client m
 - React Router 7
 - Chart.js via `react-chartjs-2`
 - lucide-react / react-icons
+- Vitest + Testing Library for unit tests; Playwright for the main journey
 
 ## Requirements
 
 - Node.js 20 LTS or newer
-- The Expensio API running at the configured base URL, or a reachable deployment
+- The Qavynx API running at the configured base URL, or a reachable deployment
 
 ## Quick start
 
@@ -38,42 +37,42 @@ The app runs at `http://localhost:5173`.
 
 Create `frontend/.env`. All `VITE_*` values are compiled into the client and are **public** — never put secrets here.
 
-| Variable | Required | Purpose |
-| --- | --- | --- |
-| `VITE_BASE_URL` | Yes | API base, e.g. `http://localhost:2607/api/v1`. |
-| `VITE_BACKEND_URL` | Yes | Backend origin used for the Google OAuth popup and its origin check. |
-| `VITE_STREAM_URL` | No | Legacy streaming default; unused by shipped routes. |
+| Variable           | Required | Purpose                                                                   |
+| ------------------ | -------- | ------------------------------------------------------------------------- |
+| `VITE_BASE_URL`    | Yes      | API base, e.g. `http://localhost:2607/api/v1`.                            |
+| `VITE_BACKEND_URL` | Yes      | Backend origin; where Google sign-in starts.                              |
 
 Defaults fall back to `http://localhost:2607`, so local development works if the API uses its default port.
 
 ## Scripts
 
-| Command | What it does |
-| --- | --- |
-| `npm run dev` | Vite dev server with HMR. |
-| `npm run build` | `tsc -b && vite build` — typecheck, then production bundle. |
-| `npm run lint` | ESLint (React Hooks + React Refresh rules). |
-| `npm run preview` | Serve the production build locally. |
+| Command               | What it does                                                     |
+| --------------------- | ---------------------------------------------------------------- |
+| `npm run dev`         | Vite dev server with HMR.                                        |
+| `npm run build`       | `tsc -b && vite build` — typecheck, then production bundle.      |
+| `npm run lint`        | ESLint (React Hooks + React Refresh rules).                      |
+| `npm run preview`     | Serve the production build locally.                              |
+| `npm test`            | Vitest unit tests (jsdom).                                       |
+| `npm run test:watch`  | Vitest in watch mode.                                            |
+| `npm run test:e2e`    | Playwright main-journey test (needs the API plus a dev server).  |
 
 ## Routes
 
-| Route | Screen | Status |
-| --- | --- | --- |
-| `/` | Homepage | Placeholder |
-| `/auth/login` | Login | Shipped |
-| `/auth/register` | Register | Shipped |
-| `/auth/forgot-password` | Forgot password | Shipped |
-| `/auth/reset-password/:token` | Reset password | Shipped |
-| `/auth/verify-email` | Email verification | UI shipped; server OTP check is currently broken |
-| `/dashboard` | Balance, income, expense, cashflow, recent transactions | Shipped |
-| `/transactions` | Ledger with search, filters, sort, pagination | Shipped |
-| `/transactions/:id` | Transaction detail, edit, delete | Shipped |
-| `/analytics` | Spending breakdown, trends, habits, review | Shipped |
-| `/budget` | Monthly plan, categories, safe-to-spend, goals | Shipped |
-| `/savings` | Savings | Locked placeholder |
-| `/subscriptions` | Subscriptions | Locked placeholder |
-| `/account` | Account | Placeholder |
-| `*` | 404 | Shipped |
+| Route                        | Screen                                                        | Status  |
+| ---------------------------- | ------------------------------------------------------------- | ------- |
+| `/`                          | Product landing page with demo login                          | Shipped |
+| `/auth/login`                | Login                                                         | Shipped |
+| `/auth/register`             | Register                                                      | Shipped |
+| `/auth/forgot-password`      | Forgot password                                               | Shipped |
+| `/auth/reset-password/:token`| Reset password                                                | Shipped |
+| `/auth/verify-email`         | Email verification                                            | Shipped |
+| `/dashboard`                 | Balance, income, expense, cashflow, recent transactions       | Shipped |
+| `/transactions`              | Ledger with search, filters, sort, pagination                 | Shipped |
+| `/transactions/:id`          | Transaction detail, edit, delete                              | Shipped |
+| `/analytics`                 | Spending breakdown, trends, habits, review                    | Shipped |
+| `/budget`                    | Monthly plan, categories, safe-to-spend, goals                | Shipped |
+| `/account`                   | Profile, session and email-verification status                | Shipped |
+| `*`                          | 404                                                           | Shipped |
 
 ## Architecture
 
@@ -104,7 +103,7 @@ Feature-first is deliberate: everything a change touches for one domain lives to
 ### Server state vs session state
 
 - **TanStack Query** owns transactions, balance, analytics, budgets, goals, categories, and the current user. Writes invalidate the affected queries.
-- **Zustand** owns only the auth session: access token, user id/name/email/avatar, auth provider, bootstrap loading flag.
+- **Zustand** owns only the auth session: access token, user id/name/email/avatar, email-verification flag, auth provider, bootstrap loading flag.
 - Local UI state (dialogs, selected month, form values) stays in `useState` / React Hook Form.
 
 ### One door for every response
@@ -114,10 +113,20 @@ Services call `apiHandler(schema, request)`. It validates the `{ success, messag
 ## Authentication
 
 - The access token lives **in memory** (Zustand), never in `localStorage` or `sessionStorage`.
-- The refresh token is an `HttpOnly` cookie scoped to the auth path.
+- The refresh token is an `HttpOnly` cookie scoped to the auth path and is never read by JavaScript.
 - On page load, `AuthProvider` calls `POST /auth/refresh-token`, then `GET /user/me`, and rehydrates the session.
+- A single-flight helper (`src/lib/authRefresh.ts`) ensures concurrent 401s trigger **one** refresh; the old token is rotated server-side.
+- A 401 from a normal request refreshes once and replays the request with the new header (`src/lib/authRefreshInterceptor.ts`). Refresh calls and already-retried requests are never retried again.
 - Route guards are centralized in `AuthProvider`; three token states (`undefined`, `null`, `string`) prevent a login-page flash during bootstrap.
-- Google login uses a popup; the opener validates the message origin before accepting it.
+- The landing page starts a demo session through `POST /auth/demo`; no credentials are embedded in the client.
+- Google login runs in the same tab. The backend callback sets the refresh cookie and redirects to `/auth/login?provider=google`; `AuthProvider` bootstraps from the cookie and redirects to the dashboard, and `useOAuth` shows `?error=` messages. No popup or polling.
+
+## Accessibility
+
+- `Input`, `TextArea`, and the category dropdown associate labels with inputs and expose `aria-invalid` / `aria-describedby` with an error `role="alert"`.
+- `Button` keeps a visible `focus-visible` ring and defaults to `type="button"` so it does not submit forms accidentally.
+- Charts render inside a `<figure>` with an `sr-only` text summary of the data.
+- Server field errors are mapped back onto the matching form field.
 
 ## UI conventions
 
@@ -127,16 +136,17 @@ Services call `apiHandler(schema, request)`. It validates the `{ success, messag
 - Every data-driven section should handle **loading, empty, and error** explicitly.
 - Forms follow `Zod schema → useForm(zodResolver) → Input error → mutation`.
 
+## Testing
+
+```bash
+npm test          # 13 unit tests: refresh, 401 retry, OAuth error handoff
+npm run test:e2e  # 1 Playwright journey: demo login → log expense → balance follows
+```
+
+The unit suite runs in jsdom with `@testing-library/jest-dom`. The Playwright test starts the Vite dev server and expects the API on `http://localhost:2607`; set `E2E_BASE_URL` to point at an already-running frontend instead.
+
 ## Known limitations
 
-- No automated tests (unit, component, integration, e2e, or accessibility).
-- All routes are imported eagerly; no route-level code splitting.
-- Query invalidation is manual and incomplete: analytics and budget are not invalidated by transaction writes.
-- The auth refresh retry has a token-extraction bug and is not single-flight.
-- `LoginResponseSchema` requires a refresh token in JSON even though the client only uses the access token.
-- Accessibility gaps: shared `Button` removes visible focus; `Input` labels are not reliably associated with inputs; charts have no text alternative.
-- Placeholder routes (Homepage, Savings, Subscriptions, Account) and legacy starter code (`LiveStream`/`hls.js`, unrouted `Expenses.tsx`) are still present.
-
-## Related docs
-
-- [`ui-registry.md`](ui-registry.md) — UI consistency contract
+- All routes are imported eagerly; the production bundle is ~1.2 MB (361 kB gzipped) before route-level code splitting.
+- Query invalidation is still manual: some analytics/budget views refresh on focus rather than immediately after every write.
+- The Playwright journey is the only browser-level test; component coverage is limited to the auth-refresh path.

@@ -31,39 +31,50 @@ type BarChartProps = {
   };
 };
 
+const buildSummary = (data: BarChartProps["data"]) =>
+  data.labels
+    .map((label, index) => {
+      const values = data.datasets
+        .map((dataset) => `${dataset.label} ${dataset.data[index] ?? 0}`)
+        .join(", ");
+      return `${label}: ${values}`;
+    })
+    .join(". ");
+
 export default function BarChart({ data }: BarChartProps) {
   return (
-    <div className="w-full h-full aspect-[2/1] grid grid-cols-1 overflow-hidden">
-      <Bar
-        data={data}
-        options={{
-          responsive: true,
-          maintainAspectRatio: false,
+    <figure className="w-full h-full aspect-[2/1] grid grid-cols-1 overflow-hidden">
+      <div aria-hidden="true" className="w-full h-full">
+        <Bar
+          data={data}
+          options={{
+            responsive: true,
+            maintainAspectRatio: false,
 
-          plugins: {
-            legend: {
-              display: false,
-            },
-          },
-          scales: {
-            y: {
-              ticks: {
-                maxTicksLimit: 5, // only ~5 points on Y axis
-              },
-              grid: {
-                // drawBorder: false,
-              },
-            },
-
-            x: {
-              grid: {
+            plugins: {
+              legend: {
                 display: false,
-                // drawBorder: false,
               },
             },
-          },
-        }}
-      />
-    </div>
+            scales: {
+              y: {
+                ticks: {
+                  maxTicksLimit: 5,
+                },
+                grid: {},
+              },
+              x: {
+                grid: {
+                  display: false,
+                },
+              },
+            },
+          }}
+        />
+      </div>
+      <figcaption className="sr-only">
+        Bar chart. {buildSummary(data)}
+      </figcaption>
+    </figure>
   );
 }

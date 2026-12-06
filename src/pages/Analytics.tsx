@@ -379,7 +379,7 @@ export default function Analytics() {
 
             <div className="border border-bor rounded-xl p-4 flex flex-col gap-4 md:col-span-2">
               <h2 className="text-lg font-medium text-text-pri capitalize">
-                Expensio Review
+                Qavynx Review
               </h2>
 
               <div className="flex items-start justify-start gap-3">

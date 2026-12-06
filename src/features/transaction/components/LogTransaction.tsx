@@ -224,7 +224,7 @@ export default function LogTransaction({
           </div>
         </div>
         <div className="w-full">
-          <Button btnType="primary" disabled={overallLoading}>
+          <Button btnType="primary" type="submit" disabled={overallLoading}>
             {overallLoading ? <LoaderSpinner className="size-6" /> : "Submit"}
           </Button>
         </div>

@@ -85,6 +85,7 @@ export async function apiHandler<TDataSchema extends z.ZodTypeAny>(
           parsedError.data.message,
           "api",
           error.response?.status,
+          parsedError.data.errors,
         );
       }
 

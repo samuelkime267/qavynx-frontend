@@ -14,22 +14,34 @@ type DonutChartProps = {
   };
 };
 
+const buildSummary = (data: DonutChartProps["data"]) => {
+  const values = data.datasets[0]?.data ?? [];
+  return data.labels
+    .map((label, index) => `${label}: ${values[index] ?? 0}`)
+    .join(". ");
+};
+
 export default function DonutChart({ data }: DonutChartProps) {
   return (
-    <div className="w-full h-full aspect-square max-w-56 mx-auto overflow-hidden">
-      <Doughnut
-        data={data}
-        options={{
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: {
-            legend: {
-              display: false,
+    <figure className="w-full h-full aspect-square max-w-56 mx-auto overflow-hidden">
+      <div aria-hidden="true" className="w-full h-full">
+        <Doughnut
+          data={data}
+          options={{
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                display: false,
+              },
             },
-          },
-          cutout: "62%",
-        }}
-      />
-    </div>
+            cutout: "62%",
+          }}
+        />
+      </div>
+      <figcaption className="sr-only">
+        Donut chart. {buildSummary(data)}
+      </figcaption>
+    </figure>
   );
 }

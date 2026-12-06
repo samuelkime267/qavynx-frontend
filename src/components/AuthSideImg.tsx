@@ -1,4 +1,4 @@
-import authImg from "@/assets/imgs/auth-1.jpg";
+import authImg from "@/assets/imgs/plant-money.jpg";
 import { AUTH_PREFIX } from "@/data/routes.data";
 import { useLocation } from "react-router-dom";
 

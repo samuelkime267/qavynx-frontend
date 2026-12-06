@@ -18,6 +18,8 @@ type AuthState = {
   setAuthProvider: (authProvider: "local" | "google" | null) => void;
   username: string | null | undefined;
   setUsername: (username: string | null) => void;
+  isEmailVerified: boolean;
+  setIsEmailVerified: (isEmailVerified: boolean) => void;
   setUser: (user: {
     id: string;
     name: string;
@@ -25,6 +27,7 @@ type AuthState = {
     profilePicture: string | null | undefined;
     authProvider: "local" | "google";
     username: string | null | undefined;
+    isEmailVerified?: boolean;
   }) => void;
   clearUser: () => void;
   userDataError: boolean;
@@ -51,6 +54,9 @@ export const useAuth = create<AuthState>((set) => ({
   setAuthProvider: (authProvider) => set(() => ({ authProvider })),
   username: null,
   setUsername: (username) => set(() => ({ username })),
+  isEmailVerified: false,
+  setIsEmailVerified: (isEmailVerified) =>
+    set(() => ({ isEmailVerified })),
   setUser: (user) =>
     set(() => ({
       id: user.id,
@@ -60,6 +66,9 @@ export const useAuth = create<AuthState>((set) => ({
       profilePicture: user.profilePicture,
       authProvider: user.authProvider,
       username: user.username,
+      ...(typeof user.isEmailVerified === "boolean" && {
+        isEmailVerified: user.isEmailVerified,
+      }),
     })),
   clearUser: () =>
     set(() => ({

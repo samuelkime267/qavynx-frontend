@@ -39,14 +39,6 @@ export default function QuickLog() {
             <GiPayMoney className="size-4" />
             <p className="text-[9px]">Expense</p>
           </Button>
-          {/* <Button className="bg-[#ecf4e8] aspect-square rounded-md flex items-center justify-center flex-col gap-1">
-            <TfiLoop className="size-4" />
-            <p className="text-[9px]">Recurring</p>
-          </Button>
-          <Button className="bg-[#ecf4e8] aspect-square rounded-md flex items-center justify-center flex-col gap-1">
-            <MdOutlineSavings className="size-4" />
-            <p className="text-[9px]">Savings</p>
-          </Button> */}
         </div>
       </div>
 

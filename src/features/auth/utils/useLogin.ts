@@ -17,6 +17,8 @@ export default function useLogin(
     formState: { errors },
     handleSubmit,
     register,
+    setError: setFieldError,
+    clearErrors,
   } = useForm<LoginSchemaType>({
     resolver: zodResolver(LoginSchema) as unknown as Resolver<LoginSchemaType>,
   });
@@ -32,16 +34,34 @@ export default function useLogin(
         name,
         profilePicture,
         username,
+        isEmailVerified,
       } = user;
       setToken(token.accessToken);
 
-      setUser({ authProvider, email, id, name, profilePicture, username });
+      setUser({
+        authProvider,
+        email,
+        id,
+        name,
+        profilePicture,
+        username,
+        isEmailVerified,
+      });
 
       navigate("/dashboard");
     },
 
     onError: (error) => {
       if (error instanceof AppError) {
+        if (error.fieldErrors?.length) {
+          error.fieldErrors.forEach(({ field, message }) => {
+            setFieldError(field as "email" | "password", {
+              type: "server",
+              message,
+            });
+          });
+          return;
+        }
         setError(error.message);
         return;
       }
@@ -52,6 +72,7 @@ export default function useLogin(
 
   const submit = handleSubmit((bodyData: LoginSchemaType) => {
     setError(undefined);
+    clearErrors();
     authMutation.mutate(bodyData);
   });
 

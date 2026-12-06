@@ -1,1 +1,1 @@
-export * from "./streamKey.schema";
+export * from "./balance.schema";

@@ -14,7 +14,9 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter>
       <QueryClientProvider client={queryClient}>
-        <ReactQueryDevtools buttonPosition="bottom-left" />
+        {import.meta.env.DEV && (
+          <ReactQueryDevtools buttonPosition="bottom-left" />
+        )}
         <AuthProvider>
           <Toaster position="top-right" richColors theme="light" />
           <App />

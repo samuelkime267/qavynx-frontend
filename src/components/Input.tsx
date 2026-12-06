@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { cn } from "@/lib/utils";
-import { forwardRef, useState } from "react";
+import { forwardRef, useId, useState } from "react";
 import { type UseFormRegister } from "react-hook-form";
 
 interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
@@ -34,11 +34,16 @@ const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
     required,
     error,
     onFocus,
+    id,
+    "aria-describedby": ariaDescribedBy,
     ...props
   },
   ref,
 ) {
   const [lettersCount, setLettersCount] = useState(0);
+  const generatedId = useId();
+  const inputId = id || name || generatedId;
+  const errorId = `${inputId}-error`;
 
   let registration: any = {};
 
@@ -85,11 +90,15 @@ const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
     >
       {label && (
         <label
-          htmlFor={name}
+          htmlFor={inputId}
           className={cn("text-xs capitalize", labelClassName)}
         >
           {label}
-          {required && <span className="text-destructive">*</span>}
+          {required && (
+            <span className="text-destructive" aria-hidden="true">
+              *
+            </span>
+          )}
         </label>
       )}
       <div
@@ -105,13 +114,23 @@ const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
       >
         {children}
         <input
-          className={cn("w-full text-xs outline-none p-2.5", inputClassName, {
-            "border-destructive": error,
-          })}
+          id={inputId}
+          className={cn(
+            "w-full text-xs outline-none p-2.5 focus-visible:outline-none",
+            inputClassName,
+            {
+              "border-destructive": error,
+            },
+          )}
           disabled={disabled}
           readOnly={readOnly}
           type={type}
           name={name}
+          required={required}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={
+            cn(error ? errorId : undefined, ariaDescribedBy) || undefined
+          }
           onFocus={(e) => {
             handleFocus(e);
             if (onFocus) onFocus(e);
@@ -131,12 +150,19 @@ const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         />
 
         {maxLength && (
-          <div className="text-xs font-semibold text-sub-text p-5">
+          <div
+            className="text-xs font-semibold text-sub-text p-5"
+            aria-live="polite"
+          >
             {lettersCount}/{maxLength}
           </div>
         )}
       </div>
-      {error && <p className="text-destructive text-xs">{error}</p>}
+      {error && (
+        <p id={errorId} role="alert" className="text-destructive text-xs">
+          {error}
+        </p>
+      )}
     </div>
   );
 });

@@ -45,6 +45,9 @@ export default function InputDropdown({
   setValue,
   setError,
 }: InputDropdownProps) {
+  const inputId = name || `dropdown-${label?.replace(/\s+/g, "-").toLowerCase()}`;
+  const errorId = `${inputId}-error`;
+
   return (
     <div
       className={cn(
@@ -54,11 +57,15 @@ export default function InputDropdown({
     >
       {label && (
         <label
-          htmlFor={name}
+          htmlFor={inputId}
           className={cn("text-xs capitalize", labelClassName)}
         >
           {label}
-          {required && <span className="text-destructive">*</span>}
+          {required && (
+            <span className="text-destructive" aria-hidden="true">
+              *
+            </span>
+          )}
         </label>
       )}
       <Combobox
@@ -73,8 +80,11 @@ export default function InputDropdown({
         disabled={disabled}
       >
         <ComboboxInput
+          id={inputId}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? errorId : undefined}
           className={cn(
-            "w-full border border-neutral-300",
+            "w-full border border-neutral-300 focus-within:ring-2 focus-within:ring-pri/40",
             {
               "border-destructive": error,
             },
@@ -97,7 +107,11 @@ export default function InputDropdown({
           </ComboboxList>
         </ComboboxContent>
       </Combobox>
-      {error && <p className="text-destructive text-xs">{error}</p>}
+      {error && (
+        <p id={errorId} role="alert" className="text-destructive text-xs">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

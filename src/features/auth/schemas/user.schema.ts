@@ -5,7 +5,7 @@ export const UserSchema = z.object({
   _id: ObjectIdSchema,
   name: z.string().min(1),
 
-  username: z.string().optional(),
+  username: z.string().nullable().optional(),
 
   email: z.email(),
 

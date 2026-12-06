@@ -6,11 +6,9 @@ import VerifyEmail from "@/pages/auth/VerifyEmail";
 import Homepage from "@/pages/Homepage";
 import Notfound from "@/pages/Notfound";
 import Dashboard from "@/pages/Dashboard";
-import Subscriptions from "@/pages/Subscriptions";
 import Account from "@/pages/Account";
 import Transactions from "@/pages/Transactions";
 import TransactionSummary from "@/pages/TransactionSummary";
-import Savings from "@/pages/Savings";
 import Analytics from "@/pages/Analytics";
 import Budget from "@/pages/Budget";
 
@@ -58,14 +56,6 @@ export const pages = [
   {
     path: "/budget",
     Component: Budget,
-  },
-  {
-    path: "/savings",
-    Component: Savings,
-  },
-  {
-    path: "/subscriptions",
-    Component: Subscriptions,
   },
   {
     path: "/account",

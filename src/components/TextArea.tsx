@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { cn } from "@/lib/utils";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { type UseFormRegister } from "react-hook-form";
 
 interface InputProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
@@ -25,9 +25,14 @@ export default function TextArea({
   error,
   labelClassName,
   onFocus,
+  id,
+  "aria-describedby": ariaDescribedBy,
   ...props
 }: InputProps) {
   const [lettersCount, setLettersCount] = useState(0);
+  const generatedId = useId();
+  const inputId = id || name || generatedId;
+  const errorId = `${inputId}-error`;
 
   const registration =
     (register &&
@@ -66,17 +71,21 @@ export default function TextArea({
     >
       {label && (
         <label
-          htmlFor={name}
+          htmlFor={inputId}
           className={cn("text-xs capitalize", labelClassName)}
         >
           {label}
-          {required && <span className="text-destructive">*</span>}
+          {required && (
+            <span className="text-destructive" aria-hidden="true">
+              *
+            </span>
+          )}
         </label>
       )}
 
       <div
         className={cn(
-          "w-full flex items-center justify-between border border-neutral-300 rounded-md",
+          "w-full flex items-center justify-between border border-neutral-300 rounded-md focus-within:ring-2 focus-within:ring-pri/40 focus-within:border-pri",
           {
             "border-destructive/60": error,
           },
@@ -84,11 +93,17 @@ export default function TextArea({
         )}
       >
         <textarea
+          id={inputId}
+          name={name}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={
+            cn(error ? errorId : undefined, ariaDescribedBy) || undefined
+          }
           onFocus={(e) => {
             handleFocus(e);
             if (onFocus) onFocus(e);
           }}
-          className="w-full text-xs outline-none p-2.5 resize-none"
+          className="w-full text-xs outline-none p-2.5 resize-none focus-visible:outline-none"
           disabled={disabled}
           rows={6}
           required={required}
@@ -97,12 +112,19 @@ export default function TextArea({
         ></textarea>
 
         {maxLength && (
-          <div className="absolute top-1 right-1 font-sora text-xs font-semibold text-sub-text">
+          <div
+            className="absolute top-1 right-1 font-sora text-xs font-semibold text-sub-text"
+            aria-live="polite"
+          >
             {lettersCount}/{maxLength}
           </div>
         )}
       </div>
-      {error && <p className="text-destructive text-xs font-sora">{error}</p>}
+      {error && (
+        <p id={errorId} role="alert" className="text-destructive text-xs font-sora">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

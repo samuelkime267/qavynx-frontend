@@ -1,4 +1,4 @@
-import { AUTH_REFRESH_TOKEN, GET_ME } from "@/data/routes";
+import { GET_ME } from "@/data/routes";
 import {
   authRoutes,
   authVerificationRoutes,
@@ -7,8 +7,10 @@ import {
   publicRoutes,
 } from "@/data/routes.data";
 import api from "@/lib/api";
+import { refreshAccessToken } from "@/lib/authRefresh";
+import { createAuthRefreshInterceptor } from "@/lib/authRefreshInterceptor";
 import { useAuth } from "@/stores";
-import type { AxiosError, InternalAxiosRequestConfig } from "axios";
+import type { InternalAxiosRequestConfig } from "axios";
 import { useEffect, useLayoutEffect } from "react";
 import { matchPath, useLocation, useNavigate } from "react-router-dom";
 
@@ -30,10 +32,9 @@ export default function AuthProvider({ children }: AuthProviderProps) {
     const fetchToken = async () => {
       try {
         setIsLoading(true);
-        const { data } = await api.post(AUTH_REFRESH_TOKEN);
-        setToken(data.data.accessToken);
-      } catch (error) {
-        console.log(error);
+        const accessToken = await refreshAccessToken();
+        setToken(accessToken);
+      } catch {
         setToken(null);
       } finally {
         setIsLoading(false);
@@ -57,6 +58,7 @@ export default function AuthProvider({ children }: AuthProviderProps) {
             profilePicture: data.profilePicture,
             authProvider: data.authProvider,
             username: data.username,
+            isEmailVerified: data.isEmailVerified,
           });
           setUserDataError(false);
         } catch {
@@ -88,32 +90,13 @@ export default function AuthProvider({ children }: AuthProviderProps) {
   useLayoutEffect(() => {
     const refreshInterceptor = api.interceptors.response.use(
       (response) => response,
-      async (error: AxiosError) => {
-        const originalRequest = error.config as AxiosConfig;
-
-        if (!originalRequest) return Promise.reject(error);
-
-        if (originalRequest.url === AUTH_REFRESH_TOKEN)
-          return Promise.reject(error);
-
-        if (
-          error.status === 401 &&
-          (error.response?.data as { message: string })?.message ===
-            "User not authenticated"
-        ) {
-          try {
-            const { data } = await api.post(AUTH_REFRESH_TOKEN);
-            setToken(data.data.accessToken);
-
-            originalRequest.headers.Authorization = `Bearer ${data.accessToken}`;
-            originalRequest._retry = true;
-            return api(originalRequest);
-          } catch {
-            setToken(null);
-          }
-        }
-        return Promise.reject(error);
-      },
+      createAuthRefreshInterceptor(
+        (config) => api(config),
+        {
+          onToken: setToken,
+          onRefreshFailed: () => setToken(null),
+        },
+      ),
     );
 
     return () => {

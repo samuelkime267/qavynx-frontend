@@ -17,6 +17,8 @@ export default function useRegister(
     formState: { errors },
     handleSubmit,
     register,
+    setError: setFieldError,
+    clearErrors,
   } = useForm<RegisterSchemaType>({
     resolver: zodResolver(
       RegisterSchema,
@@ -34,16 +36,34 @@ export default function useRegister(
         name,
         profilePicture,
         username,
+        isEmailVerified,
       } = user;
       setToken(token.accessToken);
 
-      setUser({ authProvider, email, id, name, profilePicture, username });
+      setUser({
+        authProvider,
+        email,
+        id,
+        name,
+        profilePicture,
+        username,
+        isEmailVerified,
+      });
 
       navigate("/dashboard");
     },
 
     onError: (error) => {
       if (error instanceof AppError) {
+        if (error.fieldErrors?.length) {
+          error.fieldErrors.forEach(({ field, message }) => {
+            setFieldError(
+              field as "name" | "username" | "email" | "password" | "confirmPassword",
+              { type: "server", message },
+            );
+          });
+          return;
+        }
         setError(error.message);
         return;
       }
@@ -54,6 +74,7 @@ export default function useRegister(
 
   const submit = handleSubmit((bodyData: RegisterSchemaType) => {
     setError(undefined);
+    clearErrors();
     authMutation.mutate(bodyData);
   });
 

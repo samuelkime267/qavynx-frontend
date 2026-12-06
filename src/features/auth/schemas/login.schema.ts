@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { UserSchema } from "./user.schema";
+import { PublicUserSchema } from "./user.schema";
 import { TokenSchema } from "./token.schema";
 import { createSuccessSchema } from "@/utils";
 
@@ -9,7 +9,7 @@ export const LoginSchema = z.object({
 });
 
 export const LoginResponseSchema = z.object({
-  user: UserSchema,
+  user: PublicUserSchema,
   token: TokenSchema,
 });
 

@@ -21,12 +21,15 @@ export default function Button({
   children,
   className,
   btnType,
+  type = "button",
   ...props
 }: ButtonProps) {
   return (
     <button
+      type={type}
       className={cn(
-        "cursor-pointer disabled:opacity-80 disabled:cursor-not-allowed outline-none ring-0 focus:ring-0 focus:ring-offset-0 focus:outline-none",
+        "cursor-pointer disabled:opacity-80 disabled:cursor-not-allowed outline-none transition-shadow",
+        "focus-visible:ring-2 focus-visible:ring-pri focus-visible:ring-offset-2 focus-visible:ring-offset-bg",
         btnType && BtnType[btnType],
         className,
       )}
